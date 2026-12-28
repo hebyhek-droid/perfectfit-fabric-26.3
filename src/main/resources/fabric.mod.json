@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "perfectfit",
+  "version": "${version}",
+  "name": "Perfect Fit",
+  "description": "Every block fits perfectly against its neighbours.",
+  "authors": ["BlarrViv"],
+  "license": "MIT",
+  "icon": "icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.blarrviv.perfectfit.PerfectFit"],
+    "client": ["com.blarrviv.perfectfit.client.PerfectFitClient"]
+  },
+  "mixins": [
+    "perfectfit.mixins.json",
+    { "config": "perfectfit.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

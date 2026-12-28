@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.blarrviv.perfectfit.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": ["BlockCollisionsMixin", "BlockGetterMixin", "BlockItemMixin", "BlockStateBaseMixin", "LevelChunkMixin", "ServerGamePacketListenerImplMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
