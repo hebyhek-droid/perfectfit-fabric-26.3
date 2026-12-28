@@ -8,6 +8,8 @@ public final class PerfectFit implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		Offsets.init();
+		Pieces.init();
+		PieceBreaking.init();
 
 		// Used only by the GitHub Actions check: apply every mixin, then stop.
 		if (Boolean.getBoolean("perfectfit.audit")) {

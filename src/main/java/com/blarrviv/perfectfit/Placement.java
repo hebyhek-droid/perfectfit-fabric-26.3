@@ -2,6 +2,13 @@ package com.blarrviv.perfectfit;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,6 +25,74 @@ public final class Placement {
 	private Placement() {
 	}
 
+	/**
+	 * The target cell is taken, but there may still be room in it.
+	 * Returns null to leave the click to vanilla.
+	 */
+	public static InteractionResult sharePlace(BlockItem item, BlockPlaceContext context) {
+		Level level = context.getLevel();
+		BlockPos pos = context.getClickedPos().immutable();
+		if (context.canPlace()) {
+			// Merging slabs would run into the extra pieces.
+			return Pieces.at(level, pos).isEmpty() ? null : InteractionResult.FAIL;
+		}
+
+		if (!Pieces.pieceable(level.getBlockState(pos))) {
+			return null;
+		}
+
+		BlockState placed = item.getBlock().getStateForPlacement(context);
+		if (placed == null) {
+			return null;
+		}
+
+		Direction face = context.getClickedFace();
+		if (placed.getBlock() instanceof SlabBlock) {
+			if (placed.getValue(SlabBlock.TYPE) == SlabType.DOUBLE) {
+				placed = placed.setValue(SlabBlock.TYPE, face == Direction.DOWN ? SlabType.TOP : SlabType.BOTTOM);
+			}
+		}
+
+		if (placed.hasProperty(BlockStateProperties.WATERLOGGED)) {
+			placed = placed.setValue(BlockStateProperties.WATERLOGGED, false);
+		}
+
+		if (!Pieces.pieceable(placed)) {
+			return null;
+		}
+
+		// Flush against the exact surface that was clicked.
+		VoxelShape shape = placed.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+		Direction.Axis axis = face.getAxis();
+		boolean positive = face.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+		Vec3 inherited = Offsets.vector(Offsets.get(level, pos.relative(face.getOpposite())));
+		int[] shift = {(int) Math.round(inherited.x * 16), (int) Math.round(inherited.y * 16), (int) Math.round(inherited.z * 16)};
+		double hit = context.getClickLocation().get(axis) - pos.get(axis);
+		shift[axis.ordinal()] = (int) Math.round((hit - (positive ? shape.min(axis) : shape.max(axis))) * 16);
+
+		for (int part : shift) {
+			if (Math.abs(part) > MAX_SHIFT) {
+				return null;
+			}
+		}
+
+		long value = Offsets.pack(shift[0], shift[1], shift[2]);
+		Vec3 move = Offsets.vector(value);
+		VoxelShape world = shape.move(move.x + pos.getX(), move.y + pos.getY(), move.z + pos.getZ());
+		if (collides(level, pos, placed, value, true) || !level.isUnobstructed(null, world)) {
+			return null;
+		}
+
+		if (!level.isClientSide()) {
+			Pieces.add(level.getChunkAt(pos), pos, new Pieces.Piece(placed, value));
+			SoundType sound = placed.getSoundType();
+			level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F, sound.getPitch() * 0.8F);
+			context.getItemInHand().consume(1, context.getPlayer());
+		}
+
+		return InteractionResult.SUCCESS;
+	}
+
 	public static void afterPlace(BlockPlaceContext context) {
 		Level level = context.getLevel();
 		if (level.isClientSide()) {
@@ -26,7 +101,7 @@ public final class Placement {
 
 		BlockPos pos = context.getClickedPos().immutable();
 		BlockState placed = level.getBlockState(pos);
-		if (!Offsets.eligible(placed)) {
+		if (!Offsets.eligible(placed) || !Pieces.at(level, pos).isEmpty()) {
 			return;
 		}
 
@@ -65,18 +140,18 @@ public final class Placement {
 		}
 
 		long value = Offsets.pack(shift[0], shift[1], shift[2]);
-		return value != 0L && collides(level, pos, placed, value) ? 0L : value;
+		return value != 0L && collides(level, pos, placed, value, false) ? 0L : value;
 	}
 
-	private static boolean collides(Level level, BlockPos pos, BlockState placed, long value) {
+	private static boolean collides(Level level, BlockPos pos, BlockState placed, long value, boolean sameCell) {
 		Vec3 move = Offsets.vector(value);
-		VoxelShape own = placed.getShape(level, pos).move(move.x, move.y, move.z);
+		VoxelShape own = placed.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).move(move.x, move.y, move.z);
 		if (own.isEmpty()) {
 			return false;
 		}
 
 		for (BlockPos other : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
-			if (other.equals(pos)) {
+			if (!sameCell && other.equals(pos)) {
 				continue;
 			}
 

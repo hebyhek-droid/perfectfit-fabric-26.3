@@ -1,6 +1,7 @@
 package com.blarrviv.perfectfit.mixin;
 
 import com.blarrviv.perfectfit.Offsets;
+import com.blarrviv.perfectfit.Pieces;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
@@ -25,7 +26,7 @@ public interface BlockGetterMixin {
 
 		BlockGetter.traverseBlocks(from, to, context, (ctx, cell) -> {
 			for (BlockPos pos : BlockPos.betweenClosed(cell.offset(-1, -1, -1), cell.offset(1, 1, 1))) {
-				if (Offsets.get(level, pos) == 0L) {
+				if (Offsets.get(level, pos) == 0L && Pieces.at(level, pos).isEmpty()) {
 					continue;
 				}
 

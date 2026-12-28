@@ -11,6 +11,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BlockItem.class)
 abstract class BlockItemMixin {
+	@Inject(method = "place", at = @At("HEAD"), cancellable = true)
+	private void perfectfit$share(BlockPlaceContext context, CallbackInfoReturnable<InteractionResult> cir) {
+		InteractionResult result = Placement.sharePlace((BlockItem) (Object) this, context);
+		if (result != null) {
+			cir.setReturnValue(result);
+		}
+	}
+
 	@Inject(method = "place", at = @At("RETURN"))
 	private void perfectfit$place(BlockPlaceContext context, CallbackInfoReturnable<InteractionResult> cir) {
 		if (cir.getReturnValue().consumesAction()) {

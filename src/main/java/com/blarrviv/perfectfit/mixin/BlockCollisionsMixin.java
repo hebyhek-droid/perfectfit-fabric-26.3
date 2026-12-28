@@ -1,6 +1,7 @@
 package com.blarrviv.perfectfit.mixin;
 
 import com.blarrviv.perfectfit.Offsets;
+import com.blarrviv.perfectfit.Pieces;
 import net.minecraft.core.Cursor3D;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockCollisions;
@@ -41,7 +42,7 @@ abstract class BlockCollisionsMixin {
 		for (int x = (minX - 1) >> 4; x <= (maxX + 1) >> 4; x++) {
 			for (int z = (minZ - 1) >> 4; z <= (maxZ + 1) >> 4; z++) {
 				LevelChunk chunk = Offsets.chunk((net.minecraft.world.level.BlockGetter) collisionGetter, x, z);
-				if (chunk != null && chunk.getAttached(Offsets.TYPE) != null) {
+				if (chunk != null && (chunk.getAttached(Offsets.TYPE) != null || chunk.getAttached(Pieces.TYPE) != null)) {
 					cursor = new Cursor3D(minX - 1, Mth.floor(box.minY - 1.0E-7) - 2, minZ - 1,
 							maxX + 1, Mth.floor(box.maxY + 1.0E-7) + 2, maxZ + 1);
 					return;

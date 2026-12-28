@@ -1,6 +1,7 @@
 package com.blarrviv.perfectfit.mixin;
 
 import com.blarrviv.perfectfit.Offsets;
+import com.blarrviv.perfectfit.Pieces;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.core.BlockPos;
@@ -41,12 +42,18 @@ abstract class BlockStateBaseMixin {
 
 	@Unique
 	private VoxelShape perfectfit$move(VoxelShape shape, BlockGetter level, BlockPos pos) {
+		BlockState self = (BlockState) (Object) this;
 		long value = Offsets.get(level, pos);
-		if (value == 0L || shape.isEmpty() || !Offsets.eligible((BlockState) (Object) this)) {
-			return shape;
+		if (value != 0L && !shape.isEmpty() && Offsets.eligible(self)) {
+			Vec3 move = Offsets.vector(value);
+			shape = shape.move(move.x, move.y, move.z);
 		}
 
-		Vec3 move = Offsets.vector(value);
-		return shape.move(move.x, move.y, move.z);
+		// Extra pieces belong only to the block that really is in the cell.
+		if (!Pieces.at(level, pos).isEmpty() && level.getBlockState(pos) == self) {
+			shape = Pieces.join(shape, level, pos);
+		}
+
+		return shape;
 	}
 }

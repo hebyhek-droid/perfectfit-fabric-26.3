@@ -1,6 +1,9 @@
 package com.blarrviv.perfectfit.mixin;
 
+import java.util.List;
+
 import com.blarrviv.perfectfit.Offsets;
+import com.blarrviv.perfectfit.Pieces;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,6 +27,7 @@ abstract class LevelChunkMixin {
 		BlockState old = cir.getReturnValue();
 		if (!level.isClientSide() && old != null && old.getBlock() != state.getBlock()) {
 			Offsets.set((LevelChunk) (Object) this, pos, 0L);
+			Pieces.set((LevelChunk) (Object) this, pos, List.of());
 		}
 	}
 }
